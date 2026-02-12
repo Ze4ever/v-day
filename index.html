@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Desafio Supremo do Amor ❤️</title>
+    <style>
+        :root {
+            --pink: #ff0055;
+            --cyan: #00f5d4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Comic Sans MS', sans-serif; user-select: none; }
+
+        body {
+            height: 100vh; width: 100vw; overflow: hidden;
+            background: #1a1a1a;
+            display: flex; justify-content: center; align-items: center;
+            touch-action: none;
+        }
+
+        #canvas { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+        .ui-card {
+            position: relative; z-index: 10;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 30px; border-radius: 30px;
+            border: 2px solid var(--pink);
+            text-align: center; width: 90%; max-width: 400px;
+            box-shadow: 0 0 30px var(--pink);
+        }
+
+        h1 { color: white; font-size: 1.5rem; margin-bottom: 20px; transition: 0.3s; }
+
+        .btn-area {
+            position: relative; height: 300px; width: 100%;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        button {
+            padding: 15px 25px; border-radius: 15px; border: none;
+            font-size: 1.2rem; font-weight: bold; cursor: pointer;
+            position: absolute; transition: all 0.15s ease-out;
+        }
+
+        #btn-yes { background: var(--cyan); color: #000; left: 20px; z-index: 100; }
+        
+        #btn-no { 
+            background: white; color: var(--pink); 
+            right: 20px; z-index: 99;
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+
+        .clone { opacity: 0.6; pointer-events: none; }
+
+        .success-screen { display: none; }
+        .success-screen h1 { font-size: 3rem; color: var(--cyan); text-shadow: 0 0 20px var(--cyan); }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="ui-card" id="main-ui">
+        <div id="game-zone">
+            <h1 id="texto">Queres ser o meu Valentine? ❤️</h1>
+            <div class="btn-area" id="area">
+                <button id="btn-yes">SIM! 😍</button>
+                <button id="btn-no">NÃO 😒</button>
+            </div>
+        </div>
+
+        <div id="final" class="success-screen">
+            <h1>SIMMM! ❤️</h1>
+            <p style="color: white; margin-top: 20px;">Foste persistente! Agora não tens como fugir. 😘</p>
+        </div>
+    </div>
+
+<script>
+    const btnNo = document.getElementById('btn-no');
+    const btnYes = document.getElementById('btn-yes');
+    const texto = document.getElementById('texto');
+    const area = document.getElementById('area');
+    
+    let noAttempts = 0;
+    let yesClicks = 0;
+
+    const frasesSim = [
+        "A sério? Clica outra vez só para confirmar...",
+        "Opa, o botão SIM está a ficar pesado!",
+        "Quase lá! Não desistas de nós!",
+        "O sistema está a processar o nosso amor...",
+        "SÓ MAIS UM CLIQUE!"
+    ];
+
+    const frasesNao = [
+        "Nem pensar!", "Tenta outra vez!", "Erro 404", 
+        "Clica no verde!", "Nop!", "Sou rápido, não sou?", 
+        "Já desististe?", "Apanha-me!"
+    ];
+
+    // --- LÓGICA DO BOTÃO NÃO (A VINGANÇA) ---
+    function moverNao(e) {
+        noAttempts++;
+        
+        // 1. Mudar posição aleatória dentro da área do jogo
+        const maxX = area.clientWidth - btnNo.clientWidth;
+        const maxY = area.clientHeight - btnNo.clientHeight;
+        
+        btnNo.style.left = Math.random() * maxX + "px";
+        btnNo.style.top = Math.random() * maxY + "px";
+        btnNo.innerText = frasesNao[Math.floor(Math.random() * frasesNao.length)];
+
+        // 2. Criar Clones Falsos (A partir de 5 tentativas)
+        if(noAttempts > 5 && noAttempts % 2 === 0) {
+            const clone = btnNo.cloneNode(true);
+            clone.classList.add('clone');
+            clone.style.left = Math.random() * maxX + "px";
+            clone.style.top = Math.random() * maxY + "px";
+            area.appendChild(clone);
+            setTimeout(() => clone.remove(), 1000);
+        }
+
+        // 3. O botão enganador (A partir de 10 tentativas)
+        if(noAttempts > 10) {
+            btnNo.innerText = "SIM (é este)";
+            btnNo.style.background = "#ffeb3b";
+        }
+
+        // 4. Efeito de transparência
+        btnNo.style.opacity = Math.max(0.2, 1 - noAttempts * 0.05);
+    }
+
+    btnNo.addEventListener('mouseover', moverNao);
+    btnNo.addEventListener('touchstart', (e) => { e.preventDefault(); moverNao(); });
+
+    // --- LÓGICA DO SIM ---
+    btnYes.addEventListener('click', () => {
+        if(yesClicks < frasesSim.length) {
+            texto.innerText = frasesSim[yesClicks];
+            yesClicks++;
+            // O botão sim cresce e explode em cor
+            btnYes.style.transform = `scale(${1 + yesClicks * 0.4})`;
+            btnYes.style.boxShadow = `0 0 ${yesClicks * 10}px var(--cyan)`;
+        } else {
+            document.getElementById('game-zone').style.display = 'none';
+            document.getElementById('final').style.display = 'block';
+            explosao();
+        }
+    });
+
+    // --- MOTOR DE PARTÍCULAS (ANTI-GRAVITY) ---
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let atoms = [];
+
+    function setup() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        atoms = [];
+        for(let i=0; i<40; i++) atoms.push(new Atom());
+    }
+
+    class Atom {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.label = ["❤️", "LOVE", "🔥", "SIM", "✨"][Math.floor(Math.random()*5)];
+            this.vx = (Math.random() - 0.5) * 5;
+            this.vy = (Math.random() - 0.5) * 5;
+            this.size = Math.random() * 15 + 15;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            // Gravidade falsa: os elementos tendem a flutuar para cima
+            this.vy -= 0.02;
+
+            if(this.x < 0 || this.x > canvas.width) this.vx *= -1;
+            if(this.y < 0 || this.y > canvas.height) {
+                this.y = canvas.height;
+                this.vy = -Math.random() * 5;
+            }
+        }
+        draw() {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+            ctx.font = `bold ${this.size}px Arial`;
+            ctx.fillText(this.label, this.x, this.y);
+        }
+    }
+
+    function loop() {
+        ctx.clearRect(0,0,canvas.width, canvas.height);
+        atoms.forEach(a => { a.update(); a.draw(); });
+        requestAnimationFrame(loop);
+    }
+
+    function explosao() {
+        for(let i=0; i<100; i++) {
+            let a = new Atom();
+            a.x = canvas.width/2; a.y = canvas.height/2;
+            a.vx = (Math.random()-0.5)*30; a.vy = (Math.random()-0.5)*30;
+            atoms.push(a);
+        }
+    }
+
+    // Reação ao toque no fundo
+    window.addEventListener('pointermove', (e) => {
+        atoms.forEach(a => {
+            let dx = a.x - e.clientX;
+            let dy = a.y - e.clientY;
+            let d = Math.sqrt(dx*dx + dy*dy);
+            if(d < 150) {
+                a.vx += dx * 0.02;
+                a.vy += dy * 0.02;
+            }
+        });
+    });
+
+    window.addEventListener('resize', setup);
+    setup();
+    loop();
+</script>
+</body>
+</html>
